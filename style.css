@@ -626,7 +626,12 @@ button.d-item { font: inherit; color: inherit; }
 .term-page { margin: 0; height: 100vh; display: flex; flex-direction: column; background: #0d1117; }
 .term-bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .term-bar #term-connect { margin-left: auto; }
+.term-usage { display: flex; gap: 8px; margin-left: auto; color: var(--muted, #8b949e); white-space: nowrap; }
+.term-usage + #term-connect { margin-left: 0; }
+.term-usage-chip.warm { color: #e3b341; }
+.term-usage-chip.hot { color: #f85149; font-weight: 600; }
 .term-page .term-box { flex: 1; height: auto; border-radius: 0; }
+.term-box.dropping { outline: 2px dashed #f97316; outline-offset: -4px; } /* 파일을 끌어다 놓는 중 */
 
 /* ---- 넓은 화면: 머리줄·오늘 띠를 한 줄 높이로 ---- */
 @media (min-width: 1000px) {
@@ -1157,3 +1162,23 @@ button.pet-paw:hover { opacity: 1; }
 .pet-pip.crew .pet-img { position: relative; inset: auto; flex: none; width: 64px; height: 64px; }
 .pet-pip.crew .pet-img + .pet-img { margin-right: -14px; }
 body.pet-pip-crew .pet-bubble.pet-pip-bubble { right: 6px; bottom: 64px; }
+/* 터미널 새 창 [받기] 상자 */
+.term-out { position: relative; }
+.term-out-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(440px, 92vw); max-height: 50vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+.term-out-panel[hidden] { display: none; }
+.term-out-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.term-out-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.term-out-item a.small-btn { text-decoration: none; }
+
+/* ---- 앱 바로가기 (배포판 윈도우): 작업 표시줄처럼 아이콘 한 줄 ---- */
+.ap-bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.ap-bar[hidden] { display: none; }
+.ap-btn { display: grid; justify-items: center; gap: 3px; width: 64px; margin: 0; padding: 6px 2px; border: 0; border-radius: 10px; background: transparent; color: var(--text); text-decoration: none; font: inherit; cursor: pointer; }
+.ap-btn:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.ap-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ap-ico { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; font-weight: 700; }
+img.ap-ico { object-fit: contain; }
+span.ap-ico { background: color-mix(in srgb, var(--accent) 18%, var(--card)); color: var(--accent); }
+.ap-name { max-width: 60px; font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-paste { width: 100%; margin-bottom: 8px; }
+#ap-msg:empty { display: none; }

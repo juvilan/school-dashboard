@@ -4067,6 +4067,8 @@ data: ${snap}
       var neisUrl = (office) => OFFICES[office] ? `https://${OFFICES[office][1]}.neis.go.kr/` : "";
       var MAX_LINKS = 24;
       var MAX_FOLDERS = 12;
+      var MAX_APPS = 16;
+      var MAX_APP_ICON = 2e4;
       var MAX_DDAYS = 8;
       var DDAY_REF = /^(google:[^\s]{1,300}:[A-Za-z0-9_@.-]{1,1024}|todo:\d{1,12})$/;
       var validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
@@ -4101,6 +4103,13 @@ data: ${snap}
         if (!s) throw new UserError2("\uBC14\uB85C\uAC00\uAE30 \uC774\uB984\uC744 \uC801\uC5B4 \uC8FC\uC138\uC694.");
         if (s.length > 20) throw new UserError2("\uBC14\uB85C\uAC00\uAE30 \uC774\uB984\uC740 20\uC790\uAE4C\uC9C0\uC608\uC694.");
         return s;
+      }
+      function cleanApp(a) {
+        const id = a?.id;
+        if (typeof id !== "string" || !/^[0-9a-f]{32}$/.test(id)) throw new UserError2("\uC571 \uC815\uBCF4\uAC00 \uB9DE\uC9C0 \uC54A\uC544\uC694. \uC571\uC744 \uB2E4\uC2DC \uACE8\uB77C \uC8FC\uC138\uC694.");
+        const icon = a.icon ?? "";
+        if (typeof icon !== "string" || icon && (icon.length > MAX_APP_ICON || !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(icon))) throw new UserError2("\uC571 \uC544\uC774\uCF58\uC774 \uB9DE\uC9C0 \uC54A\uC544\uC694.");
+        return { id, title: cleanTitle(a.title), icon };
       }
       function cleanSchoolName(v) {
         const s = String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 40);
@@ -4204,6 +4213,8 @@ data: ${snap}
             search: read("search", "naver"),
             folders: read("folders", []),
             // [{ title, path }] 자주 가는 PC 폴더 (배포판, 윈도우)
+            apps: read("apps", []),
+            // [{ id, title, icon }] 앱 바로가기 (배포판, 윈도우. 번호는 그 PC 에서만 통함)
             ddays: read("ddays", [])
             // [{ ref: 'google:달력:일정' | 'todo:번호', title, date }]
           };
@@ -4322,6 +4333,12 @@ data: ${snap}
             if (!Array.isArray(folders) || folders.length > MAX_FOLDERS) throw new UserError2(`\uD3F4\uB354\uB294 ${MAX_FOLDERS}\uAC1C\uAE4C\uC9C0\uC608\uC694.`);
             const clean = folders.map((f) => ({ title: cleanTitle(f?.title), path: cleanFolder(f?.path) }));
             return change(() => write("folders", clean));
+          },
+          setApps(apps) {
+            if (!Array.isArray(apps) || apps.length > MAX_APPS) throw new UserError2(`\uC571\uC740 ${MAX_APPS}\uAC1C\uAE4C\uC9C0\uC608\uC694.`);
+            const clean = apps.map(cleanApp);
+            if (new Set(clean.map((a) => a.id)).size !== clean.length) throw new UserError2("\uC774\uBBF8 \uB123\uC740 \uC571\uC774\uC5D0\uC694.");
+            return change(() => write("apps", clean));
           },
           // D-day 켜고 끄기 (달력의 일정·할 일에서). 같은 ref 가 있으면 끔
           toggleDday({ ref, title, date } = {}) {
@@ -4478,7 +4495,7 @@ data: ${snap}
         on("GET", "/api/me", () => ({ kind: "session" }));
         on("GET", "/api/today", async () => {
           syncDdays();
-          const date = localDate2();
+          const date = deps.todayDate?.() || localDate2();
           const [t, s] = await Promise.all([today.get(date), school.today(date).catch((err) => ({ errors: [err.message] }))]);
           return { ...t, school: s, errors: [...t.errors, ...(s.errors || []).map((e) => `\uD559\uC0AC\uC77C\uC815: ${e}`)] };
         });
@@ -4524,6 +4541,7 @@ data: ${snap}
         on("PUT", "/api/settings/portal", (req) => settings.setPortal({ url: req.body?.url ?? "", auto: false }));
         on("PUT", "/api/settings/links", (req) => settings.setLinks(req.body?.links));
         on("PUT", "/api/settings/folders", (req) => settings.setFolders(req.body?.folders));
+        on("PUT", "/api/settings/apps", (req) => settings.setApps(req.body?.apps));
         on("PUT", "/api/settings/search", (req) => settings.setSearch(req.body?.search));
         on("PUT", "/api/settings/dday", (req) => settings.toggleDday(req.body || {}));
         on("GET", "/api/settings", () => settings.current());

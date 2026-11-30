@@ -1,5 +1,5 @@
 ﻿# 학교 대시보드: 이 PC 설정 (윈도우, 한 번만). 대시보드의 "이 PC 설정" 줄을 Win+R 에 붙여넣으면 받아서 실행된다.
-#  sdash-dl: 주소 → open.vbs → open.ps1 (내 계정 HKCU 에만): [📁 다운로드]·자주 가는 폴더 버튼이 탐색기를 연다.
+#  sdash-dl: 주소 → open.vbs → open.ps1 (내 계정 HKCU 에만): [📁 다운로드]·자주 가는 폴더 버튼이 탐색기를, 앱 버튼이 선생님이 고른 앱을 연다.
 #  예전 판이 관리 PC 에 넣었던 "받은 파일 바로 열기" 브라우저 정책(구글 드라이브용)은 이제 쓰지 않아서, 우리가 넣은 것만 걷어 낸다.
 # 되돌리기: 같은 줄 끝의 & $f 를 & $f -Undo 로 바꿔 실행
 param([switch]$Undo)
@@ -60,6 +60,7 @@ Say '--------------------------' 'Cyan'
 if ($Undo) {
   Remove-Item $Proto -Recurse -Force -ErrorAction SilentlyContinue
   Remove-Item (Join-Path $env:LOCALAPPDATA 'SchoolDashboard\open.ps1') -Force -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $env:LOCALAPPDATA 'SchoolDashboard\apps.json') -Force -ErrorAction SilentlyContinue
   Remove-Item (Join-Path $env:LOCALAPPDATA 'SchoolDashboard\open.vbs') -Force -ErrorAction SilentlyContinue
   Say '다운로드 폴더 버튼 등록을 지웠어요.' 'Green'
   Remove-OurPolicy
@@ -125,8 +126,8 @@ sh.Run """" & ps & """ -NoProfile -NonInteractive -WindowStyle Hidden -Execution
 
 # 다운로드·자주 가는 폴더 버튼
 try {
-  if (Register-Dl) { Say '[📁 다운로드]·자주 가는 폴더 버튼을 켰어요.' 'Green' }
-  else { Say '[📁 다운로드] 버튼을 켰어요. (자주 가는 폴더용 파일은 받지 못했어요. 인터넷을 확인하고 다시 해 주세요)' 'Yellow' }
+  if (Register-Dl) { Say '[📁 다운로드]·자주 가는 폴더·앱 버튼을 켰어요.' 'Green' }
+  else { Say '[📁 다운로드] 버튼을 켰어요. (자주 가는 폴더·앱용 파일은 받지 못했어요. 인터넷을 확인하고 다시 해 주세요)' 'Yellow' }
 } catch {
   Say ('다운로드 폴더 버튼을 켜지 못했어요: ' + $_.Exception.Message) 'Red'
 }

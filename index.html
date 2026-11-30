@@ -5,12 +5,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; connect-src 'self' http://127.0.0.1:47615 https://generativelanguage.googleapis.com https://api.openai.com https://open.neis.go.kr https://api.open-meteo.com https://geocoding-api.open-meteo.com https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>학교 대시보드</title>
-  <link rel="manifest" href="./manifest.webmanifest?v=0.1.0-869cbfd8ed">
-  <link rel="icon" href="./icon.svg?v=0.1.0-869cbfd8ed" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest?v=0.1.0-d878407adb">
+  <link rel="icon" href="./icon.svg?v=0.1.0-d878407adb" type="image/svg+xml">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
   <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181b21">
   
-  <link rel="stylesheet" href="./style.css?v=0.1.0-869cbfd8ed">
+  <link rel="stylesheet" href="./style.css?v=0.1.0-d878407adb">
 </head>
 <body data-edition="teacher" data-host="web">
   <header class="top">
@@ -86,6 +86,9 @@
       </section>
       <section class="card go-card" id="card-go" aria-label="바로가기">
         <div class="card-head"><h2>바로가기</h2><button id="go-edit2" class="ghost small-btn" type="button" title="바로가기·폴더 고치기">✎ 고치기</button></div>
+        <div id="ap-bar" class="ap-bar" role="group" aria-label="앱" hidden></div>
+        <p id="ap-msg" class="msg" role="status"></p>
+        <input id="ap-paste" class="ap-paste" hidden placeholder="여기를 누르고 Ctrl+V" aria-label="고른 앱 붙여넣기" autocomplete="off">
         <div id="go-tiles" class="go-tiles"></div>
         <h3 id="go-fd-head" class="go-sub" hidden>PC 폴더</h3>
         <div id="go-fd-tiles" class="go-tiles" hidden></div>
@@ -386,7 +389,7 @@
       </section>
       <section id="t-pc" hidden>
         <h3>이 PC 설정 <span class="small muted">(윈도우, 한 번만)</span></h3>
-        <p class="small muted">[📁 다운로드]·자주 가는 폴더 버튼을 누르면 탐색기가 열리게 등록해요. 처음 안내 창을 닫았거나 다른 PC 로 옮겼을 때 여기서 다시 하면 돼요.</p>
+        <p class="small muted">[📁 다운로드]·자주 가는 폴더 버튼은 탐색기를, 앱 버튼은 고른 앱을 열게 등록해요. 처음 안내 창을 닫았거나 다른 PC 로 옮겼을 때 여기서 다시 하면 돼요.</p>
         <button id="t-pc-open" type="button">이 PC 설정 열기</button>
       </section>
       <section id="t-half">
@@ -427,7 +430,7 @@
       </ol>
       <div class="launch-cmd"><code id="dl-cmd"></code></div>
       <details class="ai-more"><summary>무엇을 바꾸나요?</summary>
-<p class="small muted">"sdash-dl:" 주소를 이 PC 에 등록해요 (내 윈도우 계정에만). 대시보드가 이 주소를 부르면 다운로드 폴더나, 선생님이 적어 둔 자주 가는 폴더를 탐색기로 열어요. 폴더만 열고 파일·프로그램은 열지 않아요. 예전에 켠 "받은 파일 바로 열기" 브라우저 설정이 있으면 이제 쓰지 않아서 꺼요.</p>
+<p class="small muted">"sdash-dl:" 주소를 이 PC 에 등록해요 (내 윈도우 계정에만). 대시보드가 이 주소를 부르면 다운로드 폴더나, 선생님이 적어 둔 자주 가는 폴더를 탐색기로 열어요. 앱 버튼은 선생님이 앱 고르는 창에서 직접 고른 앱만 열어요(고른 목록은 이 PC 에만 저장). 다른 사이트는 앱을 정해서 열 수 없어요. 예전에 켠 "받은 파일 바로 열기" 브라우저 설정이 있으면 이제 쓰지 않아서 꺼요.</p>
         <p class="small muted">되돌리려면 같은 줄의 끝 <code>&amp; $f</code> 를 <code>&amp; $f -Undo</code> 로 바꿔 실행해요.</p>
       </details>
     </div>
@@ -453,40 +456,44 @@
           <button type="submit">추가</button>
         </form>
         <p id="fd-msg" class="msg" role="alert"></p>
+        <h3>앱</h3>
+        <p class="muted small">앱은 바로가기 칸의 [+ 앱 추가]로 넣어요. 여기서는 이름·차례를 바꾸거나 빼요. 앱은 PC 마다 따로 골라야 열려요.</p>
+        <ul id="ap-rows" class="go-rows"></ul>
+        <p id="ap-d-msg" class="msg" role="alert"></p>
       </section>
     </div>
   </dialog>
   
 
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="./local.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/calendar-logic.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./app.js?v=0.1.0-869cbfd8ed"></script>
+  <script src="./local.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/calendar-logic.js?v=0.1.0-d878407adb"></script>
+  <script src="./app.js?v=0.1.0-d878407adb"></script>
   
-  <script src="./cards/ui.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/today.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/calendar.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/timetable-logic.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/timetable.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/schooltt.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/neistt-logic.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/neistt.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/ttnote.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/gcal.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/clip.js?v=0.1.0-869cbfd8ed"></script>
+  <script src="./cards/ui.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/today.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/calendar.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/timetable-logic.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/timetable.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/schooltt.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/neistt-logic.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/neistt.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/ttnote.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/gcal.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/clip.js?v=0.1.0-d878407adb"></script>
   
-  <script src="./cards/sticky.js?v=0.1.0-869cbfd8ed"></script>
+  <script src="./cards/sticky.js?v=0.1.0-d878407adb"></script>
   
-  <script src="./cards/ai.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/golinks.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/start.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/ttcheck.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/fold.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/pip.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/pet-art.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/pet-logic.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/pet.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/dock.js?v=0.1.0-869cbfd8ed"></script>
-  <script src="./cards/teacher.js?v=0.1.0-869cbfd8ed"></script>
+  <script src="./cards/ai.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/golinks.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/start.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/ttcheck.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/fold.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/pip.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/pet-art.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/pet-logic.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/pet.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/dock.js?v=0.1.0-d878407adb"></script>
+  <script src="./cards/teacher.js?v=0.1.0-d878407adb"></script>
 </body>
 </html>
