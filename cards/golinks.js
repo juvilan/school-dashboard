@@ -136,6 +136,7 @@
   async function takeApp(text) {
     const m = APP_RE.exec(text || '');
     if (!m || m[1] !== appNonce) return false;
+    try { localStorage.setItem('dash-apps-ok', '1'); } catch { /* 이번만 */ }
     appNonce = '';
     $('ap-paste').hidden = true;
     $('ap-paste').value = '';
@@ -154,7 +155,10 @@
     } catch (err) { appSay(err.message); }
     return true;
   }
-  function pickApp() {
+  // 앱을 한 번이라도 골라 온 PC 인지 (아니면 [+ 앱 추가] 때 이 PC 설정부터 보여 준다: 처음 안내를 놓친 선생님)
+  const appsReady = () => { try { return localStorage.getItem('dash-apps-ok') === '1'; } catch { return false; } };
+  function pickApp(skipCheck = false) {
+    if (!skipCheck && !appsReady() && !(S().apps || []).length) { window.Dash.openPcSetup?.({ next: true }); return; }
     $('ap-paste').hidden = true;
     const setup = '[설정]의 "이 PC 설정"을 한 번 더 해 주세요. (앱 기능이 새로 생겨서 예전에 했어도 필요해요)';
     let mine = '';
@@ -464,10 +468,16 @@
     dl.addEventListener('click', () => openDl());
     window.Dash.openPcFolder = () => openDl();
     $('dl-close').addEventListener('click', () => $('dl-dialog').close());
+    // 안내를 실제로 닫았거나 줄을 복사했을 때만 "봤음" (뜨자마자 앱이 다시 열리면 다음에 또 보여 줌)
+    const seen = () => { try { localStorage.setItem(ASKED, '1'); } catch { /* 이번만 */ } };
+    $('dl-dialog').addEventListener('close', () => { seen(); $('dl-next-row').hidden = true; });
+    $('dl-next').addEventListener('click', () => { $('dl-dialog').close(); pickApp(true); });
     // 설정 창에서도 다시 열 수 있게 (처음 안내를 닫아 버린 경우)
-    window.Dash.openPcSetup = () => {
-      try { localStorage.setItem(ASKED, '1'); } catch { /* 이번만 */ }
-      $('dl-intro').textContent = '이 PC 에 한 번만 설정해 두면 [📁 다운로드]·자주 가는 폴더 버튼이 탐색기를 열어요.';
+    window.Dash.openPcSetup = ({ next = false } = {}) => {
+      $('dl-next-row').hidden = !next;
+      $('dl-intro').textContent = next
+        ? '앱을 고르려면 이 PC 에 한 번만 설정이 필요해요. 예전에 했더라도 한 번 더 해 주세요. 끝나면 아래 버튼을 눌러요.'
+        : '이 PC 에 한 번만 설정해 두면 [📁 다운로드]·자주 가는 폴더·앱 버튼이 열려요.';
       $('t-settings')?.close();
       $('dl-dialog').showModal();
     };
@@ -489,13 +499,13 @@
       // 다른 창(처음 설정 등)이 떠 있으면 닫힐 때까지 기다렸다가 한 번만
       const tryShow = () => {
         if (document.querySelector('dialog[open]') || document.hidden) { setTimeout(tryShow, 2000); return; }
-        try { localStorage.setItem(ASKED, '1'); } catch { /* 이번만 */ }
-        if (window.Dash.startGuide?.isNew()) return; // 처음 쓰는 선생님은 시작하기 안내에 이 PC 설정이 들어 있음
+        if (window.Dash.startGuide?.isNew()) { seen(); return; } // 처음 쓰는 선생님은 시작하기 안내에 이 PC 설정이 들어 있음
         $('dl-dialog').showModal();
       };
       setTimeout(tryShow, 1500);
     }
     $('dl-copy').addEventListener('click', async () => {
+      seen();
       const b = $('dl-copy');
       try { await navigator.clipboard.writeText(DL_CMD); b.textContent = '복사됨'; } catch { b.textContent = '아래 줄을 직접 복사해 주세요'; }
       setTimeout(() => { b.textContent = '아래 줄 복사'; }, 2000);
